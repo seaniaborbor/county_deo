@@ -1,0 +1,512 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title><?= $title ?? 'Dashboard' ?> | <?= SYSTEM_SHORT_NAME ?></title>
+    
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.0/font/bootstrap-icons.css">
+    <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;500;600;700&family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #F8F4E9;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+        }
+        
+        /* Navbar */
+        .navbar {
+            background: linear-gradient(135deg, #002868 0%, #001a4d 100%);
+            border-bottom: 3px solid #BF0A30;
+            z-index: 1001;
+        }
+        
+        .navbar-brand {
+            font-family: 'Playfair Display', serif;
+            font-weight: 700;
+        }
+        
+        /* Toggle Button */
+        .sidebar-toggle {
+            background: transparent;
+            border: none;
+            color: white;
+            font-size: 1.2rem;
+            margin-right: 1rem;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+        
+        .sidebar-toggle:hover {
+            color: #BF0A30;
+        }
+        
+        /* Wrapper for sidebar + content */
+        .wrapper {
+            display: flex;
+            flex: 1;
+            min-height: calc(100vh - 56px);
+        }
+        
+        /* Sidebar - Full height with transition */
+        .sidebar {
+            width: 280px;
+            background: linear-gradient(180deg, #2c3e50 0%, #1a252f 100%);
+            flex-shrink: 0;
+            overflow-y: auto;
+            height: calc(100vh - 56px);
+            position: sticky;
+            top: 56px;
+            transition: width 0.3s ease;
+            z-index: 1000;
+        }
+        
+        .sidebar.collapsed {
+            width: 70px;
+        }
+        
+        .sidebar.collapsed .nav-link span,
+        .sidebar.collapsed .nav-section-title,
+        .sidebar.collapsed .group-arrow {
+            display: none;
+        }
+        
+        .sidebar.collapsed .nav-link {
+            justify-content: center;
+            padding: 0.75rem;
+        }
+        
+        .sidebar.collapsed .nav-link i {
+            margin: 0;
+            font-size: 1.3rem;
+        }
+        
+        .sidebar.collapsed .group-content {
+            display: none !important;
+        }
+        
+        .sidebar::-webkit-scrollbar {
+            width: 5px;
+        }
+        
+        .sidebar::-webkit-scrollbar-track {
+            background: #2c3e50;
+        }
+        
+        .sidebar::-webkit-scrollbar-thumb {
+            background: #BF0A30;
+            border-radius: 5px;
+        }
+        
+        /* Sidebar Sections */
+        .sidebar .nav-section {
+            padding: 0.25rem 0;
+        }
+        
+        .sidebar .nav-section-title {
+            padding: 0.75rem 1rem 0.5rem;
+            color: rgba(255,255,255,0.5);
+            font-size: 0.7rem;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            font-weight: 600;
+            transition: opacity 0.3s ease;
+        }
+        
+        /* Group Header */
+        .group-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            cursor: pointer;
+            padding: 0.75rem 1rem;
+            color: #ecf0f1;
+            transition: all 0.3s ease;
+        }
+        
+        .group-header:hover {
+            background-color: #34495e;
+        }
+        
+        .group-header .group-title {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-size: 0.9rem;
+        }
+        
+        .group-header .group-title i {
+            width: 24px;
+            font-size: 1.1rem;
+        }
+        
+        .group-arrow {
+            transition: transform 0.3s ease;
+            font-size: 0.8rem;
+        }
+        
+        .group-header.active .group-arrow {
+            transform: rotate(90deg);
+        }
+        
+        .group-content {
+            overflow: hidden;
+            transition: max-height 0.3s ease;
+        }
+        
+        .group-content.collapsed {
+            max-height: 0 !important;
+        }
+        
+        .group-content .nav-link {
+            padding-left: 2.5rem;
+        }
+        
+        /* Regular Nav Link (non-group) */
+        .sidebar .nav-link {
+            color: #ecf0f1;
+            padding: 0.75rem 1rem;
+            transition: all 0.3s ease;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            text-decoration: none;
+        }
+        
+        .sidebar .nav-link:hover {
+            background-color: #34495e;
+            color: white;
+        }
+        
+        .sidebar .nav-link.active {
+            background-color: #BF0A30;
+            color: white;
+        }
+        
+        .sidebar .nav-link i {
+            width: 24px;
+            font-size: 1.1rem;
+        }
+        
+        /* Main Content Area */
+        .main-content {
+            flex: 1;
+            padding: 1.5rem;
+            overflow-x: auto;
+            transition: margin 0.3s ease;
+        }
+        
+        /* Cards */
+        .vintage-card {
+            border: none;
+            border-radius: 12px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.05);
+            background: white;
+        }
+        
+        .vintage-card-header {
+            background: linear-gradient(135deg, #f8f9fa 0%, #e9ecef 100%);
+            border-bottom: 2px solid #BF0A30;
+            border-radius: 12px 12px 0 0;
+            padding: 1rem 1.5rem;
+        }
+        
+        .btn-primary {
+            background: linear-gradient(135deg, #002868 0%, #BF0A30 100%);
+            border: none;
+        }
+        
+        .btn-primary:hover {
+            transform: translateY(-1px);
+            box-shadow: 0 2px 8px rgba(0,40,104,0.3);
+        }
+        
+        .table {
+            font-family: 'Inter', sans-serif;
+        }
+        
+        .table thead th {
+            background-color: #002868;
+            color: white;
+            font-weight: 600;
+        }
+        
+        /* Responsive */
+        @media (max-width: 768px) {
+            .sidebar {
+                width: 100%;
+                position: static;
+                height: auto;
+            }
+            .wrapper {
+                flex-direction: column;
+            }
+            .sidebar.collapsed {
+                width: 100%;
+            }
+            .sidebar.collapsed .nav-link span,
+            .sidebar.collapsed .nav-section-title,
+            .sidebar.collapsed .group-arrow {
+                display: inline;
+            }
+            .sidebar.collapsed .nav-link {
+                justify-content: flex-start;
+            }
+        }
+    </style>
+</head>
+<body>
+    <!-- Navbar -->
+    <nav class="navbar navbar-dark sticky-top">
+        <div class="container-fluid">
+            <div class="d-flex align-items-center">
+                <button class="sidebar-toggle" id="sidebarToggle">
+                    <i class="bi bi-list"></i>
+                </button>
+                <a class="navbar-brand" href="<?= site_url('admin/dashboard') ?>">
+                    <i class="bi bi-building"></i> <?= SYSTEM_SHORT_NAME ?> - Admin Portal
+                </a>
+            </div>
+            <div class="dropdown">
+                <button class="btn btn-outline-light dropdown-toggle" type="button" data-bs-toggle="dropdown">
+                    <i class="bi bi-person-circle"></i> <?= session('username') ?>
+                </button>
+                <ul class="dropdown-menu dropdown-menu-end">
+                    <li><a class="dropdown-item" href="<?= site_url('admin/settings') ?>"><i class="bi bi-gear"></i> Settings</a></li>
+                    <li><hr class="dropdown-divider"></li>
+                    <li><a class="dropdown-item text-danger" href="<?= site_url('logout') ?>"><i class="bi bi-box-arrow-right"></i> Logout</a></li>
+                </ul>
+            </div>
+        </div>
+    </nav>
+    
+    <!-- Wrapper for Sidebar + Content -->
+    <div class="wrapper">
+        <!-- Sidebar -->
+        <div class="sidebar" id="sidebar">
+            <!-- Dashboard (No group, always visible) -->
+            <div class="nav-section">
+                <div class="nav-section-title">MAIN</div>
+                <a href="<?= site_url('admin/dashboard') ?>" class="nav-link <?= service('uri')->getSegment(2) == 'dashboard' ? 'active' : '' ?>">
+                    <i class="bi bi-speedometer2"></i> <span>Dashboard</span>
+                </a>
+            </div>
+            
+            <!-- School Management Group -->
+            <div class="nav-section">
+                <div class="nav-section-title">SCHOOL MANAGEMENT</div>
+                <div class="group-header" data-group="school">
+                    <div class="group-title">
+                        <i class="bi bi-building"></i> <span>Schools</span>
+                    </div>
+                    <i class="bi bi-chevron-right group-arrow"></i>
+                </div>
+                <div class="group-content" id="group-school">
+                    <a href="<?= site_url('admin/schools') ?>" class="nav-link <?= service('uri')->getSegment(2) == 'schools' && !strpos(current_url(), 'status=pending') ? 'active' : '' ?>">
+                        <i class="bi bi-building"></i> <span>All Schools</span>
+                    </a>
+                    <a href="<?= site_url('admin/schools?status=pending') ?>" class="nav-link <?= strpos(current_url(), 'status=pending') !== false ? 'active' : '' ?>">
+                        <i class="bi bi-clock-history"></i> <span>Pending Approvals</span>
+                    </a>
+                    <a href="<?= site_url('admin/academic-years') ?>" class="nav-link <?= service('uri')->getSegment(2) == 'academic-years' ? 'active' : '' ?>">
+                        <i class="bi bi-calendar"></i> <span>Academic Years</span>
+                    </a>
+                </div>
+            </div>
+            
+            <!-- User Management Group -->
+            <div class="nav-section">
+                <div class="nav-section-title">USER MANAGEMENT</div>
+                <div class="group-header" data-group="users">
+                    <div class="group-title">
+                        <i class="bi bi-people"></i> <span>Users</span>
+                    </div>
+                    <i class="bi bi-chevron-right group-arrow"></i>
+                </div>
+                <div class="group-content" id="group-users">
+                    <a href="<?= site_url('admin/users') ?>" class="nav-link <?= service('uri')->getSegment(2) == 'users' ? 'active' : '' ?>">
+                        <i class="bi bi-people"></i> <span>System Users</span>
+                    </a>
+                </div>
+            </div>
+            
+            <!-- Reports & Submissions Group -->
+            <div class="nav-section">
+                <div class="nav-section-title">REPORTS & SUBMISSIONS</div>
+                <div class="group-header" data-group="reports">
+                    <div class="group-title">
+                        <i class="bi bi-graph-up"></i> <span>Reports</span>
+                    </div>
+                    <i class="bi bi-chevron-right group-arrow"></i>
+                </div>
+                <div class="group-content" id="group-reports">
+                    <a href="<?= site_url('admin/reports') ?>" class="nav-link <?= service('uri')->getSegment(2) == 'reports' && !strpos(current_url(), 'review') ? 'active' : '' ?>">
+                        <i class="bi bi-graph-up"></i> <span>Reports Center</span>
+                    </a>
+                    <a href="<?= site_url('admin/reports/review?type=permits') ?>" class="nav-link <?= strpos(current_url(), 'permits') !== false ? 'active' : '' ?>">
+                        <i class="bi bi-file-pdf"></i> <span>Registration Permits</span>
+                    </a>
+                    <a href="<?= site_url('admin/reports/review?type=statistics') ?>" class="nav-link <?= strpos(current_url(), 'statistics') !== false ? 'active' : '' ?>">
+                        <i class="bi bi-bar-chart"></i> <span>Annual Statistics</span>
+                    </a>
+                </div>
+            </div>
+            
+            <!-- Communication Group -->
+            <div class="nav-section">
+                <div class="nav-section-title">COMMUNICATION</div>
+                <div class="group-header" data-group="messages">
+                    <div class="group-title">
+                        <i class="bi bi-envelope"></i> <span>Messages</span>
+                    </div>
+                    <i class="bi bi-chevron-right group-arrow"></i>
+                </div>
+                <div class="group-content" id="group-messages">
+                    <a href="<?= site_url('admin/messages') ?>" class="nav-link <?= service('uri')->getSegment(2) == 'messages' && !strpos(current_url(), 'sent') ? 'active' : '' ?>">
+                        <i class="bi bi-inbox"></i> <span>Inbox</span>
+                    </a>
+                    <a href="<?= site_url('admin/messages/sent') ?>" class="nav-link <?= strpos(current_url(), 'sent') !== false ? 'active' : '' ?>">
+                        <i class="bi bi-send"></i> <span>Sent Messages</span>
+                    </a>
+                </div>
+            </div>
+            
+            <!-- Content Management Group -->
+            <div class="nav-section">
+                <div class="nav-section-title">CONTENT</div>
+                <div class="group-header" data-group="blog">
+                    <div class="group-title">
+                        <i class="bi bi-newspaper"></i> <span>Blog</span>
+                    </div>
+                    <i class="bi bi-chevron-right group-arrow"></i>
+                </div>
+                <div class="group-content" id="group-blog">
+                    <a href="<?= site_url('admin/blog') ?>" class="nav-link <?= service('uri')->getSegment(2) == 'blog' ? 'active' : '' ?>">
+                        <i class="bi bi-newspaper"></i> <span>Blog Posts</span>
+                    </a>
+                </div>
+            </div>
+            
+            <!-- System Group -->
+            <div class="nav-section">
+                <div class="nav-section-title">SYSTEM</div>
+                <div class="group-header" data-group="system">
+                    <div class="group-title">
+                        <i class="bi bi-gear"></i> <span>System</span>
+                    </div>
+                    <i class="bi bi-chevron-right group-arrow"></i>
+                </div>
+                <div class="group-content" id="group-system">
+                    <a href="<?= site_url('admin/audit') ?>" class="nav-link <?= service('uri')->getSegment(2) == 'audit' ? 'active' : '' ?>">
+                        <i class="bi bi-clock-history"></i> <span>Audit Trail</span>
+                    </a>
+                    <a href="<?= site_url('admin/settings') ?>" class="nav-link <?= service('uri')->getSegment(2) == 'settings' ? 'active' : '' ?>">
+                        <i class="bi bi-gear"></i> <span>System Settings</span>
+                    </a>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Main Content -->
+        <div class="main-content">
+            <?= view('partials/_alerts') ?>
+            <?= $this->renderSection('content') ?>
+        </div>
+    </div>
+    
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        // Sidebar Collapse Toggle
+        const sidebar = document.getElementById('sidebar');
+        const sidebarToggle = document.getElementById('sidebarToggle');
+        
+        // Load saved state
+        if (localStorage.getItem('sidebarCollapsed') === 'true') {
+            sidebar.classList.add('collapsed');
+        }
+        
+        sidebarToggle.addEventListener('click', () => {
+            sidebar.classList.toggle('collapsed');
+            localStorage.setItem('sidebarCollapsed', sidebar.classList.contains('collapsed'));
+        });
+        
+        // Collapsible Groups
+        const currentUrl = window.location.href;
+        let activeGroup = null;
+        
+        // Determine which group should be open based on active link
+        const groups = ['school', 'users', 'reports', 'messages', 'blog', 'system'];
+        const groupElements = {};
+        
+        groups.forEach(group => {
+            const header = document.querySelector(`.group-header[data-group="${group}"]`);
+            const content = document.getElementById(`group-${group}`);
+            if (header && content) {
+                groupElements[group] = { header, content };
+                
+                // Check if any link in this group is active
+                const links = content.querySelectorAll('.nav-link');
+                let hasActive = false;
+                links.forEach(link => {
+                    if (link.classList.contains('active')) {
+                        hasActive = true;
+                        activeGroup = group;
+                    }
+                });
+                
+                // Set initial state - all closed except active group
+                if (hasActive) {
+                    header.classList.add('active');
+                    content.style.maxHeight = content.scrollHeight + 'px';
+                } else {
+                    header.classList.remove('active');
+                    content.style.maxHeight = '0';
+                }
+                
+                // Add click handler
+                header.addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    const isActive = header.classList.contains('active');
+                    
+                    // Close all groups
+                    groups.forEach(g => {
+                        const h = groupElements[g]?.header;
+                        const c = groupElements[g]?.content;
+                        if (h && c) {
+                            h.classList.remove('active');
+                            c.style.maxHeight = '0';
+                        }
+                    });
+                    
+                    // Open clicked group if it wasn't active
+                    if (!isActive) {
+                        header.classList.add('active');
+                        content.style.maxHeight = content.scrollHeight + 'px';
+                    }
+                });
+            }
+        });
+        
+        // Handle window resize to adjust max-height
+        window.addEventListener('resize', () => {
+            groups.forEach(group => {
+                const header = groupElements[group]?.header;
+                const content = groupElements[group]?.content;
+                if (header && content && header.classList.contains('active')) {
+                    content.style.maxHeight = content.scrollHeight + 'px';
+                }
+            });
+        });
+    </script>
+</body>
+</html>
