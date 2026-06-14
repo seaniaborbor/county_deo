@@ -1,4 +1,4 @@
-name: 🚀 Deploy CodeIgniter 4.5 to InfinityFree
+name: 🚀 Deploy CodeIgniter 4.5 to Host
 
 on:
   push:
@@ -6,94 +6,24 @@ on:
       - main
 
 jobs:
-  build-and-deploy:
+  ftp-deploy:
     runs-on: ubuntu-latest
-    
     steps:
       - name: Checkout code
-        uses: actions/checkout@v4
+        uses: actions/checkout@v3
 
-      - name: Setup PHP
-        uses: shivammathur/setup-php@v2
-        with:
-          php-version: '8.1'
-          extensions: mbstring, intl, curl, json, pdo_mysql
-          tools: composer
-
-      # - name: Install Composer dependencies
-      #   run: |
-      #     composer install --no-dev --optimize-autoloader
-      #     composer dump-autoload --optimize
-
-      # - name: Create .env file
-      #   run: |
-      #     cat > .env << 'EOF'
-      #     CI_ENVIRONMENT = production
-      #     app.baseURL = "http://${{ secrets.DOMAIN }}/"
-          
-      #     # Database
-      #     database.default.hostname = ${{ secrets.DB_HOST }}
-      #     database.default.database = ${{ secrets.DB_NAME }}
-      #     database.default.username = ${{ secrets.DB_USER }}
-      #     database.default.password = ${{ secrets.DB_PASS }}
-      #     database.default.DBDriver = MySQLi
-          
-      #     # Security
-      #     security.forceGlobalSecureRequests = false
-      #     session.driver = 'CodeIgniter\Session\Handlers\FileHandler'
-      #     EOF
-
-      - name: Create .htaccess for root
-        run: |
-          cat > .htaccess << 'EOF'
-          RewriteEngine On
-          RewriteCond %{REQUEST_URI} !^/public/
-          RewriteRule ^(.*)$ /public/$1 [L,QSA]
-          
-          # Security
-          RedirectMatch 403 ^/app/.*$
-          RedirectMatch 403 ^/system/.*$
-          RedirectMatch 403 ^/vendor/.*$
-          RedirectMatch 403 ^/writable/.*$
-          EOF
-
-      - name: Ensure public/.htaccess exists
-        run: |
-          if [ ! -f "public/.htaccess" ]; then
-            cat > public/.htaccess << 'EOF'
-          <IfModule mod_rewrite.c>
-              RewriteEngine On
-              RewriteCond %{REQUEST_FILENAME} !-f
-              RewriteCond %{REQUEST_FILENAME} !-d
-              RewriteRule ^(.*)$ index.php/$1 [L]
-          </IfModule>
-          EOF
-          fi
-
-      - name: Remove development files
-        run: |
-          rm -rf tests/
-          rm -f spark
-          rm -f phpunit.xml
-          rm -f .env.example
-          rm -f .gitignore
-
-      - name: Deploy to InfinityFree via FTP
+      - name: Upload entire project via FTP
         uses: SamKirkland/FTP-Deploy-Action@v4.3.5
         with:
           server: ftpupload.net
-          username: ${{ secrets.FTP_USER }}
-          password: ${{ secrets.FTP_PASS }}
+          username: ${{ secrets.CPANEL_FTP_USER }}
+          password: ${{ secrets.CPANEL_FTP_PASS }}
           protocol: ftp
           port: 21
-          local-dir: ./
-          server-dir: /htdocs/deoapp/
+          local-dir: ./           # local root of your project
+          server-dir: /htdocs/deoapp/    # upload everything into htdocs
           exclude: |
             **/.git*
             **/.github*
             **/tests*
-            .env.*
-            composer.json
-            composer.lock
-            README.md
-            .editorconfig
+            **/.env
